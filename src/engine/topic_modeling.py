@@ -98,18 +98,18 @@ class SemanticBERTopicModeler:
         # 1. TF-IDF & Dimensionality Reduction
         # [PPT Slide 14]: TF-IDF importance scores -> TruncatedSVD dimensionality reduction
         X_tfidf = self.tfidf.fit_transform(clean_docs)
-        n_features = X_tfidf.shape[1]
-        
+        n_samples, n_features = X_tfidf.shape
+
         # Safely reduce dimensions or use dense representation
-        if n_features > 2:
-            n_comp = min(n_features - 1, self.n_clusters * 2, 10)
+        if n_features > 2 and n_samples >= 2:
+            n_comp = min(n_features - 1, n_samples, self.n_clusters * 2, 10)
             reducer = TruncatedSVD(n_components=max(2, n_comp), random_state=self.random_state)
             X_dense = reducer.fit_transform(X_tfidf)
         else:
             X_dense = X_tfidf.toarray()
-            if X_dense.shape[1] < 2:
-                # Pad with zeros so 2D coordinates always exist
-                X_dense = np.pad(X_dense, ((0, 0), (0, 2 - X_dense.shape[1])), 'constant')
+        if X_dense.shape[1] < 2:
+            # Pad with zeros so 2D coordinates always exist
+            X_dense = np.pad(X_dense, ((0, 0), (0, 2 - X_dense.shape[1])), 'constant')
 
         # 2. Clustering
         # [PPT Slide 14]: KMeans clustering on reduced dense embeddings

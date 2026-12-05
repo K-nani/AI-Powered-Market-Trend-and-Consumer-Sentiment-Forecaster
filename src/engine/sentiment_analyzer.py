@@ -124,8 +124,11 @@ class SentiEngine:
         Values are scaled to reflect composite consumer satisfaction on a standardized scale.
         """
         # [PPT Slide 13 - Equation 11]: Geometric mean of Rating (R), Sentiment (S), Helpfulness (H) -> SC
-        # Geometric mean combination bounded to normalized scale
-        prod = (rating * sentiment * helpfulness) ** (1.0 / 3.0)
+        # Clamp inputs non-negative so fractional power never produces complex numbers
+        safe_r = max(0.0, float(rating))
+        safe_s = max(0.0, float(sentiment))
+        safe_h = max(0.0, float(helpfulness))
+        prod = (safe_r * safe_s * safe_h) ** (1.0 / 3.0)
         # Scaled feature value matching paper's normalized feature space (0.0 to 1.0 or 0.1 to 0.5)
         return round(prod / 5.0, 4)
 

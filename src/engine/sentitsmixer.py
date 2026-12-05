@@ -111,8 +111,12 @@ if _TORCH_AVAILABLE:
             self.temporal_projection = nn.Linear(seq_len, forecast_horizon)
             self.head = nn.Linear(num_features, num_features)
 
-        def forward(self, x: torch.Tensor, feature_weights: Optional[torch.Tensor] = None) -> torch.Tensor:
+        def forward(self, x: Any, feature_weights: Optional[Any] = None) -> torch.Tensor:
+            if not isinstance(x, torch.Tensor):
+                x = torch.as_tensor(x, dtype=torch.float32, device=self.align_weights.device)
             if feature_weights is not None:
+                if not isinstance(feature_weights, torch.Tensor):
+                    feature_weights = torch.as_tensor(feature_weights, dtype=x.dtype, device=x.device)
                 w = feature_weights.view(1, 1, -1).to(x.device)
                 x = x * w
             else:

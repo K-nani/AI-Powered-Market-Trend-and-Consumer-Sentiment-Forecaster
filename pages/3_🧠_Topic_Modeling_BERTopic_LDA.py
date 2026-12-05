@@ -44,11 +44,13 @@ with tab_bertopic:
         labels = res_bert["cluster_labels"]
         cluster_names = [res_bert["topic_names"][l] for l in labels]
 
+        # Pad/cycle texts if topic modeler expanded documents for small corpora
+        snippets = [texts[i % len(texts)][:65] + "..." for i in range(len(labels))] if texts else [""] * len(labels)
         df_scatter = pd.DataFrame({
             "Dim 1": coords[:, 0],
             "Dim 2": coords[:, 1],
             "Topic Cluster": cluster_names,
-            "Feedback Snippet": [t[:65] + "..." for t in texts[:len(labels)]]
+            "Feedback Snippet": snippets
         })
 
         fig_scatter = px.scatter(

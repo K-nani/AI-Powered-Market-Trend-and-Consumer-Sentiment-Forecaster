@@ -60,9 +60,12 @@ with tab_upload:
                     # normalizes S (Eq. 9) & H (Eq. 10), and computes Cumulative Mixture SC (Eq. 11).
                     results = []
                     for idx, row in user_df.head(200).iterrows():
-                        txt = str(row.get("review_text", row.get("text", "Good product")))
-                        rat = float(row.get("rating", 4.0))
-                        vot = float(row.get("helpfulness", row.get("votes", 5)))
+                        raw_txt = row.get("review_text", row.get("text", "Good product"))
+                        txt = str(raw_txt) if pd.notna(raw_txt) else "Good product"
+                        raw_rat = row.get("rating", 4.0)
+                        rat = float(raw_rat) if pd.notna(raw_rat) else 4.0
+                        raw_vot = row.get("helpfulness", row.get("votes", 5))
+                        vot = float(raw_vot) if pd.notna(raw_vot) else 5.0
                         res = sentiment_engine.process_review_record(txt, rat, vot, engine_type="bert")
                         results.append(res)
 
