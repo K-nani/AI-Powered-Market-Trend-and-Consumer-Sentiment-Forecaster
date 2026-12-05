@@ -88,7 +88,18 @@ fig_main.add_trace(go.Scatter(x=test_df["timestamp"], y=lower_bound, mode="lines
 
 # 80/20 train/test vertical boundary
 split_date = test_df["timestamp"].iloc[0]
-fig_main.add_vline(x=split_date, line_width=2, line_dash="dash", line_color="#eab308", annotation_text="80% Train | 20% Forecast Test Horizon")
+# Add the annotation separately to avoid Plotly's shapeannotation _mean() summing pd.Timestamp with 0
+fig_main.add_vline(x=split_date, line_width=2, line_dash="dash", line_color="#eab308")
+fig_main.add_annotation(
+    x=split_date,
+    y=1,
+    yref="paper",
+    text="80% Train | 20% Forecast Test Horizon",
+    showarrow=False,
+    xanchor="left",
+    yanchor="top",
+    font=dict(color="#eab308"),
+)
 
 fig_main.update_layout(
     template="plotly_dark",
