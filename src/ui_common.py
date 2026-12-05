@@ -151,6 +151,7 @@ def render_sidebar() -> Dict[str, Any]:
     st.sidebar.markdown("## ⚡ Forecaster Control")
 
     # Global Brand/Product Selector
+    # [PPT Slide 12 - Data Pipeline Input]: User picks a product category to drive the 104-week pipeline
     catalog_keys = list(PRODUCT_CATALOG.keys())
     selected_prod = st.sidebar.selectbox(
         "Active Market / Brand Sector",
@@ -160,6 +161,7 @@ def render_sidebar() -> Dict[str, Any]:
     )
 
     # Sentiment Classification Engine
+    # [PPT Slide 13 - Dual Sentiment Engine]: Switch or combine BERT and VADER sentiment engines
     selected_nlp = st.sidebar.radio(
         "Primary NLP Sentiment Engine",
         options=["Transformer BERT (Multi-Head)", "VADER Lexical Rule-Base", "Hybrid Ensemble (Recommended)"],

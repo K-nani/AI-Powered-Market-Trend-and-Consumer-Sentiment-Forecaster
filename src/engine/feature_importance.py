@@ -44,6 +44,8 @@ PAPER_FEATURE_IMPORTANCES = {
     "case_3_cellphones": {
         "dataset_name": "Cell Phones and Accessories (10,053,882 reviews)",
         "bert": {
+            # [PPT Slide 13 - Dual Sentiment Engine]: SC contributes 91.4% (0.913994)
+            # of Random Forest feature importance on the Cell Phones dataset.
             "mixture": 0.913994,
             "helpfulness": 0.035438,
             "average_sentiment": 0.028947,
@@ -78,6 +80,7 @@ def compute_rf_feature_importance(
     Formula: MDI adds impurity reductions made by each feature across all decision trees
     and normalizes them so they sum to 1.0.
     """
+    # [PPT Slide 13]: Quantifies predictive importance of Cumulative Mixture (SC) vs R, S, H
     if feature_cols is None:
         feature_cols = ["average_sentiment", "average_rating", "helpfulness", "mixture"]
 

@@ -13,8 +13,11 @@ from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 class SentiEngine:
     """Combines VADER and Transformer-style Sentiment Analysis with exact paper normalizations."""
+    # [PPT Slide 13 - Dual Sentiment Engine]: Runs VADER (fast, rule-based) and BERT
+    # (probabilistic, context-aware) simultaneously, and applies Equations 8, 9, 10, and 11.
     
     def __init__(self):
+        # Engine 1: VADER rule-based analyzer (great for slang & social text)
         self.vader = SentimentIntensityAnalyzer()
         # Common domain polarity keywords for retail & e-commerce
         self.positive_keywords = {
@@ -84,6 +87,7 @@ class SentiEngine:
         Sn = (1 + Sn) / 2
         Transforms score from [-1, +1] to [0, 1].
         """
+        # [PPT Slide 13 - Equation 8]: Maps VADER [-1, +1] compound score into [0, 1]
         sn = max(-1.0, min(1.0, sn))
         return (1.0 + sn) / 2.0
 
@@ -93,6 +97,7 @@ class SentiEngine:
         Normalized Sentiment Score (S) = 1 + [(x - min) / (max - min)] * (5 - 1)
         Maps [min_val, max_val] into [1.0, 5.0].
         """
+        # [PPT Slide 13 - Equation 9]: Scales [0, 1] sentiment onto 1-5 star rating scale
         if max_val <= min_val:
             return 3.0  # Neutral midpoint
         clamped_x = max(min_val, min(max_val, x))
@@ -105,6 +110,7 @@ class SentiEngine:
         H = 1 + [(x - min_Vote) / (max_Vote - min_Vote)] * (5 - 1)
         Normalizes helpfulness votes into [1.0, 5.0].
         """
+        # [PPT Slide 13 - Equation 10]: Normalizes helpfulness votes onto 1-5 scale (filters low-engagement noise)
         if max_vote <= min_vote:
             return 1.0
         clamped_vote = max(min_vote, min(max_vote, votes))
@@ -117,6 +123,7 @@ class SentiEngine:
         Cumulative mixture feature integrating R, S, and H.
         Values are scaled to reflect composite consumer satisfaction on a standardized scale.
         """
+        # [PPT Slide 13 - Equation 11]: Geometric mean of Rating (R), Sentiment (S), Helpfulness (H) -> SC
         # Geometric mean combination bounded to normalized scale
         prod = (rating * sentiment * helpfulness) ** (1.0 / 3.0)
         # Scaled feature value matching paper's normalized feature space (0.0 to 1.0 or 0.1 to 0.5)
@@ -131,6 +138,7 @@ class SentiEngine:
         max_votes: float = 50.0
     ) -> Dict[str, Any]:
         """Processes a single customer review using either BERT or VADER pipeline."""
+        # [PPT Slide 13]: Execute both VADER and BERT engines simultaneously
         vader_res = self.analyze_vader(review_text)
         bert_res = self.analyze_bert_surrogate(review_text)
 

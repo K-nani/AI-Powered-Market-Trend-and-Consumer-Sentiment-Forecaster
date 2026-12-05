@@ -15,6 +15,8 @@ from sklearn.cluster import KMeans
 
 class LDATopicModeler:
     """Latent Dirichlet Allocation (LDA) Topic Modeler for consumer feedback."""
+    # [PPT Slide 14 - Topic Modeling (LDA)]: Statistical method treating each review as a
+    # mixture of topics and each topic as a distribution of words (fast and interpretable).
 
     def __init__(self, n_topics: int = 5, max_features: int = 1000, random_state: int = 42):
         self.n_topics = n_topics
@@ -70,6 +72,8 @@ class LDATopicModeler:
 
 class SemanticBERTopicModeler:
     """Transformer / Semantic Clustering Topic Modeler (BERTopic-style c-TF-IDF pipeline)."""
+    # [PPT Slide 14 - Topic Modeling (BERTopic-style)]: Pipeline using TF-IDF scores ->
+    # dimensionality reduction (SVD) -> KMeans clustering -> c-TF-IDF for keywords -> weekly trends.
 
     def __init__(self, n_clusters: int = 3, random_state: int = 42):
         self.n_clusters = n_clusters
@@ -92,6 +96,7 @@ class SemanticBERTopicModeler:
             clean_docs = clean_docs * (self.n_clusters + 1)
 
         # 1. TF-IDF & Dimensionality Reduction
+        # [PPT Slide 14]: TF-IDF importance scores -> TruncatedSVD dimensionality reduction
         X_tfidf = self.tfidf.fit_transform(clean_docs)
         n_features = X_tfidf.shape[1]
         
@@ -107,11 +112,13 @@ class SemanticBERTopicModeler:
                 X_dense = np.pad(X_dense, ((0, 0), (0, 2 - X_dense.shape[1])), 'constant')
 
         # 2. Clustering
+        # [PPT Slide 14]: KMeans clustering on reduced dense embeddings
         actual_clusters = min(self.n_clusters, len(clean_docs))
         self.clusterer.n_clusters = actual_clusters
         labels = self.clusterer.fit_predict(X_dense)
 
         # 3. Class-based TF-IDF (c-TF-IDF)
+        # [PPT Slide 14]: Extract representative cluster keywords via Class-based TF-IDF
         feature_names = self.tfidf.get_feature_names_out()
         topic_words = {}
         topic_counts = {}
@@ -139,6 +146,7 @@ class SemanticBERTopicModeler:
             topic_names[t_id] = f"Cluster {t_id + 1}: {' & '.join(top_3).title()}"
 
         # 5. Temporal Topic Trends
+        # [PPT Slide 14]: Track topics week-by-week (freq="W") to detect rising/falling themes early
         trends_df = None
         if timestamps and len(timestamps) == len(documents):
             df_temporal = pd.DataFrame({"topic": labels[:len(timestamps)], "timestamp": timestamps})

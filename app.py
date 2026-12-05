@@ -25,6 +25,7 @@ render_banner(
     badge="Enterprise AI Platform"
 )
 
+# [PPT Slide 12 - Data Pipeline]: Load user-selected product category and generate 104-week market series
 active_meta = PRODUCT_CATALOG[config["product_id"]]
 df_series = generate_market_time_series(config["product_id"])
 
@@ -128,6 +129,7 @@ with col_arch2:
 st.markdown("---")
 
 # Quick Visual Preview of Active Product
+# [PPT Slide 12 - Parallel Models]: Plots actual sales alongside SentiTSMixer and Bi-LSTM trajectories
 st.markdown(f"### 📊 Active Market Trajectory: {active_meta['name']}")
 fig_overview = px.line(
     df_series,

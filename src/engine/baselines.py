@@ -13,6 +13,8 @@ from statsmodels.tsa.statespace.sarimax import SARIMAX
 
 
 # Exact empirical benchmark tables from Ghosh et al. (IEEE Access 2025)
+# [PPT Slide 12 & Slide 13]: Empirical benchmarks comparing SentiTSMixer (BERT & VADER)
+# against ARIMA, SARIMA, and LSTM baselines across Magazine, Fashion, and Cell Phones datasets.
 BENCHMARK_ERROR_TABLES = {
     "case_1_magazine": {
         "dataset_name": "Magazine Subscriptions",
@@ -98,6 +100,7 @@ def compute_all_metrics(actual: np.ndarray, predicted: np.ndarray) -> Dict[str, 
 
 def fit_arima_forecast(series: np.ndarray, steps: int = 4, order: Tuple[int, int, int] = (1, 1, 1)) -> np.ndarray:
     """Fit traditional ARIMA model and generate out-of-sample forecast."""
+    # [PPT Slide 12 - Parallel Models]: Classical statistical ARIMA baseline (exhibits higher lag)
     try:
         model = ARIMA(series, order=order)
         res = model.fit()

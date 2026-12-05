@@ -86,6 +86,8 @@ if _TORCH_AVAILABLE:
 
     class SentiTSMixerTorch(nn.Module):
         """SentiTSMixer Architecture in PyTorch."""
+        # [PPT Slide 12 - Data Pipeline / Parallel Models]: Primary forecasting architecture
+        # ingesting Rating (R), Sentiment (S), Helpfulness (H), and Cumulative Mixture (SC).
         def __init__(
             self,
             seq_len: int = 12,
@@ -218,6 +220,7 @@ def SentiTSMixer(
     dropout: float = 0.1
 ) -> Any:
     """Factory creating SentiTSMixer instance."""
+    # [PPT Slide 12 - Parallel Models]: Instantiates SentiTSMixer (2.5% synthetic noise / lowest MAPE)
     if _TORCH_AVAILABLE:
         return SentiTSMixerTorch(
             seq_len=seq_len,

@@ -56,6 +56,8 @@ with tab_upload:
 
             if st.button("⚡ Run End-to-End Processing Pipeline"):
                 with st.spinner("Executing NLP cleaning, sentiment scoring, helpfulness normalization, and aggregation..."):
+                    # [PPT Slide 13 - Dual Sentiment Engine & Eq. 8-11]: Runs VADER + BERT,
+                    # normalizes S (Eq. 9) & H (Eq. 10), and computes Cumulative Mixture SC (Eq. 11).
                     results = []
                     for idx, row in user_df.head(200).iterrows():
                         txt = str(row.get("review_text", row.get("text", "Good product")))
@@ -139,6 +141,7 @@ with tab_synthetic:
             )
 
 with tab_pipeline:
+    # [PPT Slide 12 & Slide 13]: Visualizes Dual Sentiment Inference, Eq. 8-10 normalization, and SentiTSMixer prep
     st.markdown("### ⚙️ End-to-End NLP ETL Pipeline Visualizer")
     st.caption("Inspect each discrete transformation applied to consumer feedback before time-series injection.")
 

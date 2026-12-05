@@ -79,6 +79,7 @@ rating_factor = (1.0 + (rating_drift / 4.0)) ** 0.50
 
 combined_elasticity = price_factor * sent_factor * buzz_factor * rating_factor
 
+# [PPT Slide 12 - Data Pipeline]: Uses SentiTSMixer forecast from 104-week market series as baseline
 baseline_demand = test_df["sentitsmixer_pred"]
 simulated_demand = (baseline_demand * combined_elasticity).round(0)
 

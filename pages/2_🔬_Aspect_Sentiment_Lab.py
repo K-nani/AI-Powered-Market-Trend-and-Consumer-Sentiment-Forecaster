@@ -97,6 +97,7 @@ input_text = st.text_area("Input Consumer Text", value=default_text, height=100)
 if input_text:
     aspect_results = aspect_analyzer.extract_aspect_sentiments(input_text)
     emotion_results = aspect_analyzer.extract_emotions(input_text)
+    # [PPT Slide 13 - Dual Sentiment Engine]: Run VADER (rule-based) and BERT (probabilistic) simultaneously
     sentiment_res = sentiment_engine.analyze_vader(input_text)
     bert_res = sentiment_engine.analyze_bert_surrogate(input_text)
 

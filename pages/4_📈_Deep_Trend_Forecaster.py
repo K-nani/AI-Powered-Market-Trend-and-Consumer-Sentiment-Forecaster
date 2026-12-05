@@ -39,6 +39,7 @@ with f4:
 st.markdown("---")
 
 # Main Forecast Horizon Chart
+# [PPT Slide 12 - Parallel Models]: Plots SentiTSMixer, Bi-LSTM, and ARIMA forecasts side-by-side
 st.markdown("### 🎯 Actual Demand vs Multi-Model Forecast Horizons")
 st.caption("Interactive Plotly view comparing Historical Sales, SentiTSMixer, Bi-LSTM, and Classical ARIMA.")
 
@@ -145,6 +146,7 @@ with st.expander("⚙️ Interactive SentiTSMixer Model Tuning & Retraining", ex
 
     if st.button("🚀 Retrain SentiTSMixer on Active Series"):
         with st.spinner("Retraining SentiTSMixer Neural Network (Time-Mixing & Channel-Mixing MLPs)..."):
+            # [PPT Slide 12 & Slide 13]: Feed S, R, H, and geometric mean Sentiment Mixture SC into SentiTSMixer
             feature_matrix = df[["normalized_sentiment_S", "average_rating_R", "helpfulness_index_H", "sentiment_mixture_SC"]].values
             weights = np.array([0.15, 0.15, 0.25, 0.45])
             model, loss_history = train_sentitsmixer(

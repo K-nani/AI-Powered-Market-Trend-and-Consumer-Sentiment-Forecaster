@@ -13,6 +13,7 @@ from src.data.market_data import PRODUCT_CATALOG, generate_market_time_series, g
 setup_page("Live Market Pulse", "🌐")
 config = render_sidebar()
 
+# [PPT Slide 12 - Data Pipeline]: Consumes 104-week NSI (Net Sentiment Index) & buzz stream per category
 meta = PRODUCT_CATALOG[config["product_id"]]
 df = generate_market_time_series(config["product_id"])
 reviews = get_multichannel_review_corpus(config["product_id"])

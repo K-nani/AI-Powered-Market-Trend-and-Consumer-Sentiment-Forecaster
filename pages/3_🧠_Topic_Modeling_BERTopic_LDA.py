@@ -31,6 +31,7 @@ with tab_bertopic:
     st.markdown("### 🧬 BERTopic Semantic Clustering & c-TF-IDF Keyword Hierarchy")
     st.caption("Leverages dense vector representations, dimensionality reduction, and Class-based TF-IDF.")
 
+    # [PPT Slide 14 - Topic Modeling (BERTopic-style)]: TF-IDF -> SVD -> KMeans -> c-TF-IDF + weekly trends
     n_clusters = st.slider("Number of Semantic Clusters", min_value=2, max_value=5, value=3, key="bertopic_k")
     bertopic = SemanticBERTopicModeler(n_clusters=n_clusters)
     res_bert = bertopic.fit_transform(texts, timestamps=dates)
@@ -80,6 +81,7 @@ with tab_lda:
     st.markdown("### 🔬 Latent Dirichlet Allocation (LDA) Topic Mixture Explorer")
     st.caption("Generative probabilistic topic model identifying latent thematic word distributions.")
 
+    # [PPT Slide 14 - Topic Modeling (LDA)]: Statistical topic-word mixture model (fast & interpretable)
     lda_k = st.slider("Number of Latent Topics (k)", min_value=2, max_value=5, value=3, key="lda_slider")
     lda_mod = LDATopicModeler(n_topics=lda_k)
     doc_dist, lda_keywords = lda_mod.fit_transform(texts)
@@ -107,6 +109,7 @@ with tab_lda:
     st.plotly_chart(fig_lda, use_container_width=True)
 
 with tab_emerging:
+    # [PPT Slide 14 - Temporal Trends]: Tracks rising/falling themes across time to spot complaints early
     st.markdown("### 📊 Dynamic Topic Evolution Over Time")
     st.caption("Tracking consumer theme share changes across marketing campaigns and product release cycles.")
 

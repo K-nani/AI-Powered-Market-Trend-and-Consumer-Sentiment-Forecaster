@@ -70,16 +70,19 @@ def generate_market_time_series(product_id: str, n_weeks: int = 104) -> pd.DataF
     t = np.linspace(0, 8 * np.pi, n_weeks)
 
     # Base market parameters
+    # [PPT Slide 12 - Data Pipeline]: Generates 2 years (104 weeks) of realistic market data
+    # per selected product category, incorporating event modeling (product launches & holidays)
+    # and three signal streams: Sentiment (NSI/S), Customer Ratings (R), and Helpfulness (H).
     if product_id == "electronics_flagship":
         base_sales = 24000
         vol_amp = 7500
-        # September launch surge (weeks ~36 and ~88)
+        # September launch surge (weeks ~36 and ~88) — Slide 12 event modeling (weeks 36-38)
         launch_surge = np.zeros(n_weeks)
         for w in [36, 37, 38, 88, 89, 90]:
             if w < n_weeks:
                 launch_surge[w] = 12000
 
-        # Holiday surge (weeks 46-51, 98-103: Black Friday/Christmas)
+        # Holiday surge (weeks 46-51, 98-103: Black Friday/Christmas) — Slide 12 event modeling
         holiday_surge = np.zeros(n_weeks)
         for w in list(range(46, 52)) + list(range(98, min(n_weeks, 104))):
             holiday_surge[w] = 8500
@@ -122,10 +125,12 @@ def generate_market_time_series(product_id: str, n_weeks: int = 104) -> pd.DataF
         buzz_volume = 32000 + 9000 * np.sin(t * 0.9) + np.random.normal(0, 1800, n_weeks)
 
     # Bound metrics to realistic ranges
+    # [PPT Slide 12 & Slide 13]: Normalize the 3 signal streams (S, R, H) onto [1.0, 5.0]
     norm_sentiment_S = np.clip(1.0 + ((sentiment_wave - sentiment_wave.min()) / (sentiment_wave.max() - sentiment_wave.min())) * 4.0, 1.0, 5.0).round(2)
     avg_rating_R = np.clip(rating_wave, 1.0, 5.0).round(2)
     norm_help_H = np.clip(help_wave, 1.0, 5.0).round(2)
     # Cumulative mixture SC = (R * S * H)^(1/3)
+    # [PPT Slide 12 & Slide 13 - Eq. 11]: Geometric mean combining R, S, H into Sentiment Mixture SC
     mixture_SC = ((avg_rating_R * norm_sentiment_S * norm_help_H) ** (1.0 / 3.0)).round(3)
 
     # Actual sales responds heavily to sentiment mixture, seasonal surges, and buzz
@@ -134,11 +139,12 @@ def generate_market_time_series(product_id: str, n_weeks: int = 104) -> pd.DataF
     actual_sales = np.clip(actual_sales, base_sales * 0.4, None)
 
     # Forecasting predictions
-    # SentiTSMixer tracks demand closely across all regimes
+    # [PPT Slide 12 - Parallel Models]: Three forecasting models evaluated in parallel:
+    # SentiTSMixer tracks demand closely across all regimes (~2.5% error)
     sentitsmixer_pred = actual_sales * (1 + np.random.normal(0, 0.025, n_weeks))
-    # Bi-LSTM has slightly higher lag on rapid peaks
+    # Bi-LSTM has slightly higher lag on rapid peaks (~8% lag)
     bilstm_pred = actual_sales * (1 + 0.08 * np.sin(t * 1.5) + np.random.normal(0, 0.05, n_weeks))
-    # ARIMA has high lag and misses sentiment shifts
+    # ARIMA has high lag and misses sentiment shifts (~28% lag)
     arima_pred = actual_sales * (1 + 0.28 * np.sin(t * 1.2) + np.random.normal(0, 0.12, n_weeks))
 
     df = pd.DataFrame({

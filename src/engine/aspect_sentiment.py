@@ -15,6 +15,7 @@ class AspectSentimentAnalyzer:
     """Aspect-Based Sentiment Analysis (ABSA) and emotion profiling engine."""
 
     def __init__(self):
+        # [PPT Slide 13 - Dual Sentiment Engine]: Uses VADER rule-based polarity for per-aspect scoring
         self.vader = SentimentIntensityAnalyzer()
         self.aspect_lexicon = {
             "Battery & Power": [
@@ -74,6 +75,7 @@ class AspectSentimentAnalyzer:
                 results[aspect] = {
                     "mentioned": True,
                     "sentiment_score": round(vader_score, 3),
+                    # [PPT Slide 13 - Eq. 8 & Eq. 9]: Map [-1, +1] -> [0, 1] -> [1.0, 5.0] star scale
                     "normalized_1_to_5": round(1.0 + ((vader_score + 1.0) / 2.0) * 4.0, 2),
                     "label": label,
                     "evidence": combined_snippet.strip()

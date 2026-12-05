@@ -22,6 +22,7 @@ render_banner(
 )
 
 # Comprehensive Benchmark Table
+# [PPT Slide 12 - Parallel Models]: Benchmark comparison of SentiTSMixer, Bi-LSTM, LSTM, SARIMA, and ARIMA
 st.markdown("### 📋 Multi-Model Performance Matrix")
 st.caption("Evaluated on out-of-sample test horizon across MAPE, RMSE, MAE, R² Score, and Inference Latency.")
 
@@ -126,6 +127,7 @@ with b_c2:
 st.markdown("---")
 
 # Feature Importance Breakdown (MDI)
+# [PPT Slide 13 - Random Forest Feature Importance]: Highlights Cumulative Mixture (SC) dominance
 st.markdown("### 🧬 Random Forest Feature Importance (MDI)")
 st.caption("Measures each feature's direct contribution to prediction accuracy across decision tree splits.")
 
