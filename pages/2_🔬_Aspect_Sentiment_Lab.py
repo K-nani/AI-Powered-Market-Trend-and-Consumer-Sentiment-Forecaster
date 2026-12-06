@@ -6,8 +6,7 @@ import plotly.express as px
 import pandas as pd
 import numpy as np
 
-from src.ui_common import setup_page, render_sidebar, render_banner, format_metric_card
-from src.data.market_data import PRODUCT_CATALOG, get_multichannel_review_corpus
+from src.ui_common import setup_page, render_sidebar, render_banner, format_metric_card, get_active_context
 from src.engine.sentiment_analyzer import sentiment_engine
 from src.engine.aspect_sentiment import aspect_analyzer
 
@@ -15,8 +14,7 @@ from src.engine.aspect_sentiment import aspect_analyzer
 setup_page("Aspect Sentiment Lab", "🔬")
 config = render_sidebar()
 
-meta = PRODUCT_CATALOG[config["product_id"]]
-reviews = get_multichannel_review_corpus(config["product_id"])
+meta, _, reviews = get_active_context(config)
 
 render_banner(
     title=f"Aspect-Based Sentiment Analysis (ABSA) Lab",
@@ -27,12 +25,18 @@ render_banner(
 # Radar Chart & Emotion Wheel
 r_col1, r_col2 = st.columns([1, 1])
 
-# Calculate aggregate aspect scores
-aspect_names = meta["aspects"]
-np.random.seed(42 if config["product_id"] == "electronics_flagship" else 101)
-base_aspect_scores = np.random.uniform(3.4, 4.8, len(aspect_names)).round(2)
-# Ensure at least one aspect has notable friction for realistic insights
-base_aspect_scores[3] = 3.10
+# Calculate aggregate aspect scores from real processed dataset
+if meta.get("aspect_summary"):
+    aspect_names = list(meta["aspect_summary"].keys())
+    base_aspect_scores = list(meta["aspect_summary"].values())
+else:
+    aspect_totals = {}
+    for r in reviews[:250]:
+        for asp, d in aspect_analyzer.extract_aspect_sentiments(r.get("text", "")).items():
+            if d["mentioned"]:
+                aspect_totals.setdefault(asp, []).append(d["normalized_1_to_5"])
+    aspect_names = list(aspect_totals.keys()) or meta["aspects"]
+    base_aspect_scores = [round(float(np.mean(aspect_totals[a])), 2) if a in aspect_totals else 3.0 for a in aspect_names]
 
 with r_col1:
     st.markdown("### 🕸️ Aspect Performance Radar")
@@ -60,7 +64,14 @@ with r_col1:
 with r_col2:
     st.markdown("### 🎭 Granular Consumer Emotion Wheel")
     emotions = ["Joy", "Trust", "Anticipation", "Anger", "Sadness", "Disgust"]
-    emotion_weights = [35, 28, 16, 8, 9, 4] if config["product_id"] == "electronics_flagship" else [30, 25, 20, 12, 8, 5]
+    if meta.get("emotion_summary"):
+        emotion_weights = [meta["emotion_summary"].get(e, 0.0) for e in emotions]
+    else:
+        emo_totals = {e: 0.0 for e in emotions}
+        for r in reviews[:250]:
+            for ek, ev in aspect_analyzer.extract_emotions(r.get("text", "")).items():
+                emo_totals[ek] = emo_totals.get(ek, 0.0) + ev
+        emotion_weights = [emo_totals[e] for e in emotions]
 
     fig_emotion = go.Figure(data=[go.Pie(
         labels=emotions,
@@ -84,7 +95,7 @@ st.markdown("---")
 st.markdown("### 🧪 Live Aspect Extraction Sandbox")
 st.caption("Type any custom review text or choose a pre-loaded sample to test multi-aspect sentiment extraction.")
 
-sample_presets = [r["text"] for r in reviews]
+sample_presets = [r["text"] for r in reviews[:50]]
 selected_preset = st.selectbox("Load Sample Feedback", ["Custom input..."] + sample_presets)
 
 if selected_preset != "Custom input...":

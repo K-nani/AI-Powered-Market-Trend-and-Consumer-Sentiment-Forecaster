@@ -2,16 +2,14 @@
 
 import streamlit as st
 import pandas as pd
-from src.ui_common import setup_page, render_sidebar, render_banner, format_metric_card
-from src.data.market_data import PRODUCT_CATALOG, get_multichannel_review_corpus
+from src.ui_common import setup_page, render_sidebar, render_banner, format_metric_card, get_active_context
 from src.engine.rag_engine import ReviewRAGIndex, MarketCopilot
 
 
 setup_page("AI Market Analyst", "🤖")
 config = render_sidebar()
 
-meta = PRODUCT_CATALOG[config["product_id"]]
-reviews = get_multichannel_review_corpus(config["product_id"])
+meta, _, reviews = get_active_context(config)
 
 render_banner(
     title=f"AI Market Analyst & Semantic RAG Copilot",
@@ -19,12 +17,13 @@ render_banner(
     badge="Vector RAG Engine"
 )
 
-# Initialize FAISS Index
-if "rag_index_market" not in st.session_state or st.session_state.get("current_market_prod") != config["product_id"]:
+# Initialize FAISS Index (rebuilds automatically when dataset or uploaded CSV changes)
+dataset_sig = meta.get("dataset_signature", config["product_id"])
+if "rag_index_market" not in st.session_state or st.session_state.get("current_market_prod") != dataset_sig:
     rag = ReviewRAGIndex(embedding_dim=64)
     rag.build_index(reviews)
     st.session_state["rag_index_market"] = rag
-    st.session_state["current_market_prod"] = config["product_id"]
+    st.session_state["current_market_prod"] = dataset_sig
 
 rag = st.session_state["rag_index_market"]
 copilot = MarketCopilot(rag, gemini_api_key=config.get("gemini_api_key"))
@@ -43,25 +42,14 @@ with v4:
 
 st.markdown("---")
 
-# Query Presets
-if config["product_id"] == "electronics_flagship":
-    presets = [
-        "What are the main customer complaints regarding thermal throttling and charging speed?",
-        "How is the titanium build quality and camera zoom received across social media?",
-        "What is the forecast impact of customer dissatisfaction regarding the missing wall charger?"
-    ]
-elif config["product_id"] == "ev_automotive":
-    presets = [
-        "What are owners saying about Supercharger V4 speeds and charging network reliability?",
-        "Are panel gaps and tailgate fit issues still affecting brand loyalty?",
-        "How do recent price incentive cuts impact monthly order velocity?"
-    ]
-else:
-    presets = [
-        "Why are customers warning others about narrow sizing and blister discomfort?",
-        "How do limited streetwear collab drops drive secondary market buzz and resale hype?",
-        "What are the top durability complaints regarding sole delamination?"
-    ]
+# Query Presets derived from active real dataset
+top_aspect = meta["aspects"][0] if meta.get("aspects") else "Product Quality"
+presets = [
+    f"What are customers saying about {top_aspect} in {meta['category']}?",
+    "What are the most frequent customer complaints and negative friction drivers?",
+    "Which product features receive the highest ratings and helpfulness votes?",
+    "How does current customer sentiment impact upcoming demand?"
+]
 
 st.markdown("### 💬 Ask the Market Analyst")
 

@@ -1,0 +1,76 @@
+{
+  "id": "processed::electronics_2023",
+  "slug": "electronics_2023",
+  "name": "Consumer Electronics (Real 2023 Dataset)",
+  "category": "Consumer Electronics",
+  "icon": "\ud83d\udcbb",
+  "unit_price": 120.0,
+  "primary_competitor": "Amazon Category Benchmark",
+  "aspects": [
+    "Price & Value",
+    "Performance & Speed",
+    "Software & Usability",
+    "Customer Support & Shipping",
+    "Battery & Power",
+    "Build Quality & Design"
+  ],
+  "description": "Pre-processed from 25,000 real Amazon 2023 reviews (209 weeks, 2019\u20132022).",
+  "is_custom": true,
+  "is_pretrained": true,
+  "total_streamed_reviews": 25000,
+  "scanned_lines": 43996,
+  "review_count": 1000,
+  "period_count": 209,
+  "demand_source": "Real Weekly Review Demand (25,000 reviews)",
+  "metrics": {
+    "SentiTSMixer": {
+      "MAPE": 10.07,
+      "RMSE": 14.53,
+      "MAE": 11.76,
+      "R2": -0.147
+    },
+    "Bi-LSTM": {
+      "MAPE": 10.03,
+      "RMSE": 14.37,
+      "MAE": 11.72,
+      "R2": -0.122
+    },
+    "SARIMA": {
+      "MAPE": 11.53,
+      "RMSE": 17.75,
+      "MAE": 14.35,
+      "R2": -0.712
+    },
+    "ARIMA": {
+      "MAPE": 11.54,
+      "RMSE": 17.75,
+      "MAE": 14.36,
+      "R2": -0.713
+    }
+  },
+  "feature_importance": {
+    "normalized_sentiment_S": 0.234713,
+    "average_rating_R": 0.208136,
+    "helpfulness_index_H": 0.345212,
+    "sentiment_mixture_SC": 0.211938
+  },
+  "aspect_summary": {
+    "Price & Value": 3.85,
+    "Performance & Speed": 3.58,
+    "Software & Usability": 3.64,
+    "Customer Support & Shipping": 3.52,
+    "Battery & Power": 3.56,
+    "Build Quality & Design": 3.48
+  },
+  "emotion_summary": {
+    "Joy": 55.7,
+    "Trust": 19.3,
+    "Anticipation": 9.5,
+    "Anger": 3.5,
+    "Sadness": 6.8,
+    "Disgust": 5.3
+  },
+  "final_train_loss": 0.033885,
+  "model_checkpoint": "models/electronics_2023_sentitsmixer.pt",
+  "dataset_signature": "electronics_2023_25000_2019-01-06_2023-01-01"
+}

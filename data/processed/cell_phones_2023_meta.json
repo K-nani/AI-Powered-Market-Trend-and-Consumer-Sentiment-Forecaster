@@ -1,0 +1,76 @@
+{
+  "id": "processed::cell_phones_2023",
+  "slug": "cell_phones_2023",
+  "name": "Cell Phones & Accessories (Real 2023 Dataset)",
+  "category": "Mobile & Accessories",
+  "icon": "\ud83d\udcf1",
+  "unit_price": 35.0,
+  "primary_competitor": "Amazon Category Benchmark",
+  "aspects": [
+    "Build Quality & Design",
+    "Customer Support & Shipping",
+    "Battery & Power",
+    "Software & Usability",
+    "Performance & Speed",
+    "Price & Value"
+  ],
+  "description": "Pre-processed from 25,000 real Amazon 2023 reviews (209 weeks, 2019\u20132022).",
+  "is_custom": true,
+  "is_pretrained": true,
+  "total_streamed_reviews": 25000,
+  "scanned_lines": 42143,
+  "review_count": 1000,
+  "period_count": 209,
+  "demand_source": "Real Weekly Review Demand (25,000 reviews)",
+  "metrics": {
+    "SentiTSMixer": {
+      "MAPE": 12.54,
+      "RMSE": 19.37,
+      "MAE": 14.52,
+      "R2": -0.035
+    },
+    "Bi-LSTM": {
+      "MAPE": 11.9,
+      "RMSE": 19.39,
+      "MAE": 13.78,
+      "R2": -0.038
+    },
+    "SARIMA": {
+      "MAPE": 13.57,
+      "RMSE": 19.85,
+      "MAE": 16.11,
+      "R2": -0.087
+    },
+    "ARIMA": {
+      "MAPE": 13.58,
+      "RMSE": 19.69,
+      "MAE": 16.04,
+      "R2": -0.07
+    }
+  },
+  "feature_importance": {
+    "normalized_sentiment_S": 0.249324,
+    "average_rating_R": 0.283266,
+    "helpfulness_index_H": 0.265816,
+    "sentiment_mixture_SC": 0.201594
+  },
+  "aspect_summary": {
+    "Build Quality & Design": 3.49,
+    "Customer Support & Shipping": 3.32,
+    "Battery & Power": 3.5,
+    "Software & Usability": 3.5,
+    "Performance & Speed": 3.51,
+    "Price & Value": 3.69
+  },
+  "emotion_summary": {
+    "Joy": 55.2,
+    "Trust": 21.1,
+    "Anticipation": 8.6,
+    "Anger": 3.2,
+    "Sadness": 6.9,
+    "Disgust": 5.0
+  },
+  "final_train_loss": 0.025838,
+  "model_checkpoint": "models/cell_phones_2023_sentitsmixer.pt",
+  "dataset_signature": "cell_phones_2023_25000_2019-01-06_2023-01-01"
+}

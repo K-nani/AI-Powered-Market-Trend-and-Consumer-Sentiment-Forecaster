@@ -1,5 +1,6 @@
 """Comprehensive Automated Unit Tests for SentiTSMixer and Market Forecaster."""
 
+import os
 import unittest
 import numpy as np
 import pandas as pd
@@ -11,6 +12,12 @@ from src.engine.baselines import calculate_mse, calculate_msle, calculate_mape, 
 from src.engine.topic_modeling import LDATopicModeler, SemanticBERTopicModeler
 from src.engine.rag_engine import ReviewRAGIndex, MarketCopilot
 from src.data.benchmark_data import generate_weekly_series, get_domain_sample_reviews, CASE_STUDY_METADATA
+from src.data.csv_ingestion import (
+    detect_review_columns,
+    build_market_dataset_from_reviews,
+    discover_processed_datasets,
+    load_processed_dataset,
+)
 
 
 class TestSentiTSMixerEngine(unittest.TestCase):
@@ -107,6 +114,53 @@ class TestSentiTSMixerEngine(unittest.TestCase):
             self.assertEqual(len(df), 54)
             self.assertIn("actual_sales", df.columns)
             self.assertIn("ts_mixer_bert_pred", df.columns)
+
+    def test_standard_review_csv_detection_and_build(self):
+        # Simulate Amazon-style standard review CSV (Score, HelpfulnessNumerator, Time, Summary, Text)
+        rows = []
+        base_epoch = 1704067200  # 2024-01-01 UTC
+        for i in range(40):
+            rows.append({
+                "Summary": "Great battery" if i % 3 != 0 else "Too expensive",
+                "Text": (
+                    "Battery life and camera quality are amazing, fast performance!"
+                    if i % 3 != 0
+                    else "Overpriced and charging speed is slow, disappointed with build."
+                ),
+                "Score": 5 if i % 3 != 0 else 2,
+                "HelpfulnessNumerator": i * 2,
+                "Time": base_epoch + i * 7 * 86400,
+                "ProfileName": f"User_{i}",
+            })
+        raw_df = pd.DataFrame(rows)
+        detected = detect_review_columns(raw_df)
+        self.assertEqual(detected["text"], "Text")
+        self.assertEqual(detected["rating"], "Score")
+        self.assertEqual(detected["helpfulness"], "HelpfulnessNumerator")
+        self.assertEqual(detected["timestamp"], "Time")
+
+        built = build_market_dataset_from_reviews(raw_df, dataset_name="Amazon Sample")
+        df_ts = built["df"]
+        self.assertGreaterEqual(len(df_ts), 10)
+        for col in [
+            "timestamp", "actual_sales", "sentitsmixer_pred", "bilstm_pred", "arima_pred",
+            "normalized_sentiment_S", "average_rating_R", "helpfulness_index_H",
+            "sentiment_mixture_SC", "buzz_volume", "net_sentiment_index", "split",
+        ]:
+            self.assertIn(col, df_ts.columns)
+        self.assertEqual(len(built["reviews"]), 40)
+        self.assertTrue(built["meta"]["is_custom"])
+
+    def test_processed_amazon_2023_datasets_available_and_valid(self):
+        processed = discover_processed_datasets("data/processed")
+        self.assertGreaterEqual(len(processed), 4)
+        for key, meta in processed.items():
+            slug = meta["slug"]
+            loaded = load_processed_dataset(slug, "data/processed")
+            self.assertGreater(len(loaded["df"]), 50)
+            self.assertGreater(len(loaded["reviews"]), 100)
+            self.assertIn("SentiTSMixer", loaded["meta"]["metrics"])
+            self.assertTrue(os.path.exists(loaded["meta"]["model_checkpoint"]))
 
 
 if __name__ == "__main__":

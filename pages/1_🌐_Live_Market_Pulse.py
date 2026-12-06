@@ -6,17 +6,14 @@ import plotly.express as px
 import pandas as pd
 import numpy as np
 
-from src.ui_common import setup_page, render_sidebar, render_banner, render_ticker, format_metric_card
-from src.data.market_data import PRODUCT_CATALOG, generate_market_time_series, get_multichannel_review_corpus
+from src.ui_common import setup_page, render_sidebar, render_banner, render_ticker, format_metric_card, get_active_context
 
 
 setup_page("Live Market Pulse", "🌐")
 config = render_sidebar()
 
-# [PPT Slide 12 - Data Pipeline]: Consumes 104-week NSI (Net Sentiment Index) & buzz stream per category
-meta = PRODUCT_CATALOG[config["product_id"]]
-df = generate_market_time_series(config["product_id"])
-reviews = get_multichannel_review_corpus(config["product_id"])
+# [PPT Slide 12 - Data Pipeline]: Consumes NSI (Net Sentiment Index) & buzz stream per category or real CSV
+meta, df, reviews = get_active_context(config)
 
 render_ticker()
 
@@ -28,17 +25,21 @@ render_banner(
 
 # High-Frequency Metric Strip
 k1, k2, k3, k4 = st.columns(4)
-cur_nsi = df["net_sentiment_index"].iloc[-1]
-avg_buzz = df["buzz_volume"].iloc[-1]
+cur_nsi = float(df["net_sentiment_index"].iloc[-1])
+avg_buzz = int(df["buzz_volume"].iloc[-1])
+prev_4_avg = float(df["buzz_volume"].tail(5).iloc[:-1].mean()) if len(df) > 1 else float(avg_buzz)
+buzz_delta_pct = ((avg_buzz - prev_4_avg) / prev_4_avg * 100.0) if prev_4_avg > 0 else 0.0
+pos_share = (sum(1 for r in reviews if r.get("sentiment") == "Positive") / max(1, len(reviews))) * 100.0
+mean_sc = float(df["sentiment_mixture_SC"].mean())
 
 with k1:
-    st.markdown(format_metric_card("Live Sentiment Index (NSI)", f"{cur_nsi:+.2f} / 1.0", "Positive Bullish Velocity", cur_nsi >= 0), unsafe_allow_html=True)
+    st.markdown(format_metric_card("Latest Sentiment Index (NSI)", f"{cur_nsi:+.2f} / 1.0", "Bullish Momentum" if cur_nsi >= 0 else "Bearish Pressure", cur_nsi >= 0), unsafe_allow_html=True)
 with k2:
-    st.markdown(format_metric_card("Weekly Social Buzz", f"{avg_buzz:,} Mentions", "+14.2% vs 4-Wk Moving Avg", True), unsafe_allow_html=True)
+    st.markdown(format_metric_card("Latest Period Volume", f"{avg_buzz:,} Reviews", f"{buzz_delta_pct:+.1f}% vs 4-Wk Avg", buzz_delta_pct >= 0), unsafe_allow_html=True)
 with k3:
-    st.markdown(format_metric_card("Community Helpfulness Ratio", "87.4%", "Verified engagement upvotes", True), unsafe_allow_html=True)
+    st.markdown(format_metric_card("Positive Review Share", f"{pos_share:.1f}%", f"Across {len(reviews):,} sampled reviews", pos_share >= 50.0), unsafe_allow_html=True)
 with k4:
-    st.markdown(format_metric_card("Sentiment-Driven Demand Drift", "+11.8%", "Predicted upward order lift", True), unsafe_allow_html=True)
+    st.markdown(format_metric_card("Mean Mixture Score (SC)", f"{mean_sc:.2f} / 5.0", "Eq. 11 Composite Signal", mean_sc >= 3.0), unsafe_allow_html=True)
 
 st.markdown("---")
 
@@ -82,7 +83,12 @@ with g_col1:
 
 with g_col2:
     st.markdown("### 📡 Ingestion Channel Share")
-    channel_counts = {"Twitter / X": 45, "Amazon Verified": 28, "Reddit": 18, "Financial & Tech News": 9}
+    channel_counts = {}
+    for r in reviews:
+        ch = r.get("channel") or "Amazon Verified"
+        channel_counts[ch] = channel_counts.get(ch, 0) + 1
+    if not channel_counts:
+        channel_counts = {"Dataset": 1}
     fig_channel = go.Figure(data=[go.Pie(
         labels=list(channel_counts.keys()),
         values=list(channel_counts.values()),
@@ -108,7 +114,7 @@ st.caption("Simulated real-time ingest with automatic sentiment classification a
 # Filter by channel if selected in sidebar
 selected_channels = config.get("channels", ["Twitter / X", "Amazon Verified Reviews", "Reddit Communities", "Financial & Tech News"])
 
-for item in reviews:
+for item in reviews[:50]:
     channel_name = item.get("channel", "Twitter / X")
     sent = item.get("sentiment", "Neutral")
     rating = item.get("rating", 4.0)

@@ -1,0 +1,76 @@
+{
+  "id": "processed::automotive_2023",
+  "slug": "automotive_2023",
+  "name": "Automotive & EV Accessories (Real 2023 Dataset)",
+  "category": "Automotive",
+  "icon": "\ud83d\ude97",
+  "unit_price": 85.0,
+  "primary_competitor": "Amazon Category Benchmark",
+  "aspects": [
+    "Battery & Power",
+    "Build Quality & Design",
+    "Price & Value",
+    "Performance & Speed",
+    "Customer Support & Shipping",
+    "Software & Usability"
+  ],
+  "description": "Pre-processed from 25,000 real Amazon 2023 reviews (209 weeks, 2019\u20132022).",
+  "is_custom": true,
+  "is_pretrained": true,
+  "total_streamed_reviews": 25000,
+  "scanned_lines": 41140,
+  "review_count": 1000,
+  "period_count": 209,
+  "demand_source": "Real Weekly Review Demand (25,000 reviews)",
+  "metrics": {
+    "SentiTSMixer": {
+      "MAPE": 15.5,
+      "RMSE": 22.3,
+      "MAE": 18.51,
+      "R2": 0.012
+    },
+    "Bi-LSTM": {
+      "MAPE": 14.11,
+      "RMSE": 21.79,
+      "MAE": 17.58,
+      "R2": 0.057
+    },
+    "SARIMA": {
+      "MAPE": 15.14,
+      "RMSE": 24.74,
+      "MAE": 20.1,
+      "R2": -0.216
+    },
+    "ARIMA": {
+      "MAPE": 15.15,
+      "RMSE": 24.82,
+      "MAE": 20.15,
+      "R2": -0.224
+    }
+  },
+  "feature_importance": {
+    "normalized_sentiment_S": 0.249424,
+    "average_rating_R": 0.269039,
+    "helpfulness_index_H": 0.314929,
+    "sentiment_mixture_SC": 0.166608
+  },
+  "aspect_summary": {
+    "Battery & Power": 3.48,
+    "Build Quality & Design": 3.32,
+    "Price & Value": 3.67,
+    "Performance & Speed": 3.57,
+    "Customer Support & Shipping": 3.32,
+    "Software & Usability": 3.57
+  },
+  "emotion_summary": {
+    "Joy": 54.7,
+    "Trust": 20.3,
+    "Anticipation": 9.8,
+    "Anger": 2.9,
+    "Sadness": 6.5,
+    "Disgust": 5.7
+  },
+  "final_train_loss": 0.025752,
+  "model_checkpoint": "models/automotive_2023_sentitsmixer.pt",
+  "dataset_signature": "automotive_2023_25000_2019-01-06_2023-01-01"
+}

@@ -5,15 +5,13 @@ import plotly.graph_objects as go
 import pandas as pd
 import numpy as np
 
-from src.ui_common import setup_page, render_sidebar, render_banner, format_metric_card
-from src.data.market_data import PRODUCT_CATALOG, generate_market_time_series
+from src.ui_common import setup_page, render_sidebar, render_banner, format_metric_card, get_active_context
 
 
 setup_page("What-If Simulator", "🔮")
 config = render_sidebar()
 
-meta = PRODUCT_CATALOG[config["product_id"]]
-df = generate_market_time_series(config["product_id"])
+meta, df, _ = get_active_context(config)
 test_df = df[df["split"] == "Test"].copy()
 unit_price = meta.get("unit_price", 499.0)
 
@@ -89,7 +87,8 @@ baseline_revenue = baseline_demand.sum() * unit_price
 simulated_revenue = simulated_demand.sum() * new_unit_price
 delta_revenue = simulated_revenue - baseline_revenue
 delta_units = simulated_demand.sum() - baseline_demand.sum()
-pct_demand_lift = ((simulated_demand.sum() / baseline_demand.sum()) - 1.0) * 100.0
+base_sum = float(baseline_demand.sum())
+pct_demand_lift = (((simulated_demand.sum() / base_sum) - 1.0) * 100.0) if base_sum > 0 else 0.0
 
 st.markdown("---")
 

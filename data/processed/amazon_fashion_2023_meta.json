@@ -1,0 +1,76 @@
+{
+  "id": "processed::amazon_fashion_2023",
+  "slug": "amazon_fashion_2023",
+  "name": "Amazon Fashion (Real 2023 Dataset)",
+  "category": "Fashion & Apparel",
+  "icon": "\ud83d\udc57",
+  "unit_price": 45.0,
+  "primary_competitor": "Amazon Category Benchmark",
+  "aspects": [
+    "Build Quality & Design",
+    "Price & Value",
+    "Software & Usability",
+    "Customer Support & Shipping",
+    "Performance & Speed",
+    "Battery & Power"
+  ],
+  "description": "Pre-processed from 25,000 real Amazon 2023 reviews (209 weeks, 2019\u20132022).",
+  "is_custom": true,
+  "is_pretrained": true,
+  "total_streamed_reviews": 25000,
+  "scanned_lines": 51820,
+  "review_count": 1000,
+  "period_count": 209,
+  "demand_source": "Real Weekly Review Demand (25,000 reviews)",
+  "metrics": {
+    "SentiTSMixer": {
+      "MAPE": 25.34,
+      "RMSE": 17.21,
+      "MAE": 13.68,
+      "R2": -1.089
+    },
+    "Bi-LSTM": {
+      "MAPE": 19.82,
+      "RMSE": 14.76,
+      "MAE": 11.9,
+      "R2": -0.536
+    },
+    "SARIMA": {
+      "MAPE": 20.74,
+      "RMSE": 13.66,
+      "MAE": 11.0,
+      "R2": -0.317
+    },
+    "ARIMA": {
+      "MAPE": 20.61,
+      "RMSE": 13.61,
+      "MAE": 10.93,
+      "R2": -0.307
+    }
+  },
+  "feature_importance": {
+    "normalized_sentiment_S": 0.265637,
+    "average_rating_R": 0.286628,
+    "helpfulness_index_H": 0.182398,
+    "sentiment_mixture_SC": 0.265337
+  },
+  "aspect_summary": {
+    "Build Quality & Design": 3.41,
+    "Price & Value": 3.74,
+    "Software & Usability": 3.49,
+    "Customer Support & Shipping": 3.32,
+    "Performance & Speed": 3.57,
+    "Battery & Power": 3.31
+  },
+  "emotion_summary": {
+    "Joy": 54.0,
+    "Trust": 19.0,
+    "Anticipation": 10.5,
+    "Anger": 3.2,
+    "Sadness": 7.5,
+    "Disgust": 5.7
+  },
+  "final_train_loss": 0.024087,
+  "model_checkpoint": "models/amazon_fashion_2023_sentitsmixer.pt",
+  "dataset_signature": "amazon_fashion_2023_25000_2019-01-06_2023-01-01"
+}

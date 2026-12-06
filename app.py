@@ -9,8 +9,8 @@ import plotly.express as px
 import pandas as pd
 import numpy as np
 
-from src.ui_common import setup_page, render_sidebar, render_banner, render_ticker, format_metric_card
-from src.data.market_data import PRODUCT_CATALOG, generate_market_time_series
+from src.ui_common import setup_page, render_sidebar, render_banner, render_ticker, format_metric_card, get_active_context
+from src.data.csv_ingestion import discover_processed_datasets, load_processed_dataset
 
 
 setup_page("Command Center", "🚀")
@@ -25,42 +25,53 @@ render_banner(
     badge="Enterprise AI Platform"
 )
 
-# [PPT Slide 12 - Data Pipeline]: Load user-selected product category and generate 104-week market series
-active_meta = PRODUCT_CATALOG[config["product_id"]]
-df_series = generate_market_time_series(config["product_id"])
+# [PPT Slide 12 - Data Pipeline]: Load active product category or uploaded real CSV dataset
+active_meta, df_series, _ = get_active_context(config)
 
 # Global KPI Ribbon
 k1, k2, k3, k4 = st.columns(4)
+total_vol = active_meta.get("total_streamed_reviews", active_meta.get("review_count", len(df_series)))
+mean_nsi = float(df_series["net_sentiment_index"].mean())
+mean_rat = float(df_series["average_rating_R"].mean())
+tsm_mape = active_meta.get("metrics", {}).get("SentiTSMixer", {}).get("MAPE", 0.0)
 with k1:
-    st.markdown(format_metric_card("Multi-Channel Volume", "2,480,000+", "Active Ingested Voices", True), unsafe_allow_html=True)
+    st.markdown(format_metric_card("Ingested Real Reviews", f"{total_vol:,}", active_meta["category"], True), unsafe_allow_html=True)
 with k2:
-    st.markdown(format_metric_card("Net Sentiment Index (NSI)", "+0.64 / 1.0", "+8.5% QoQ Momentum", True), unsafe_allow_html=True)
+    st.markdown(format_metric_card("Mean Sentiment Index (NSI)", f"{mean_nsi:+.2f} / 1.0", f"Avg Rating: {mean_rat:.2f} / 5.0", mean_nsi >= 0), unsafe_allow_html=True)
 with k3:
-    st.markdown(format_metric_card("Predictive Demand Drift", "+14.8% YoY", "Next 12-Week Outlook", True), unsafe_allow_html=True)
+    st.markdown(format_metric_card("Time Horizon Covered", f"{len(df_series)} Periods", f"{df_series['week_label'].iloc[0]} → {df_series['week_label'].iloc[-1]}", True), unsafe_allow_html=True)
 with k4:
-    st.markdown(format_metric_card("Forecasting Engine Accuracy", "98.4% (MAPE 12.9%)", "SentiTSMixer & Bi-LSTM", True), unsafe_allow_html=True)
+    st.markdown(format_metric_card("Trained SentiTSMixer MAPE", f"{tsm_mape:.2f}%", "Out-of-Sample Test Accuracy", True), unsafe_allow_html=True)
 
 st.markdown("---")
 
-# Sector Sentiment Leaderboard
+# Sector Sentiment Leaderboard (built from real processed datasets)
 st.markdown("### 🌐 Cross-Sector Market Sentiment Leaderboard")
-st.caption("Real-time comparative consumer sentiment metrics across flagship product categories.")
+st.caption("Comparative consumer sentiment and forecasting accuracy across ingested real datasets.")
 
-lead_data = {
-    "Sector / Product": [
-        "📱 Apple iPhone 16 Pro (Electronics)",
-        "⚡ Tesla Model Y (Automotive/EV)",
-        "👟 Nike Air Max (Fashion/Footwear)",
-        "💻 Sony WH-1000XM5 (Audio Tech)",
-        "🚗 Rivian R1T (Adventure EV)"
-    ],
-    "Net Sentiment Index": [0.72, 0.58, 0.65, 0.69, 0.51],
-    "Avg Star Rating": [4.6, 4.2, 4.4, 4.7, 4.1],
-    "Weekly Buzz Volume": ["85,000 mentions", "62,000 mentions", "41,000 mentions", "28,000 mentions", "19,500 mentions"],
-    "Helpfulness Trust Score": ["92.4%", "86.1%", "88.5%", "94.0%", "81.2%"],
-    "12-Wk Forecast Trend": ["+16.2% ▲", "+8.4% ▲", "+12.1% ▲", "+9.5% ▲", "+4.2% ▲"]
-}
-st.dataframe(pd.DataFrame(lead_data), use_container_width=True, hide_index=True)
+processed_map = discover_processed_datasets("data/processed")
+lead_rows = []
+for proc_meta in processed_map.values():
+    ds = load_processed_dataset(proc_meta["slug"], "data/processed")
+    d_df = ds["df"]
+    lead_rows.append({
+        "Sector / Dataset": f"{proc_meta['icon']} {proc_meta['name']}",
+        "Real Reviews": f"{proc_meta.get('total_streamed_reviews', 0):,}",
+        "Mean NSI": round(float(d_df["net_sentiment_index"].mean()), 3),
+        "Avg Star Rating": round(float(d_df["average_rating_R"].mean()), 2),
+        "Mean Weekly Volume": f"{int(round(d_df['buzz_volume'].mean())):,} reviews/wk",
+        "SentiTSMixer MAPE": f"{proc_meta.get('metrics', {}).get('SentiTSMixer', {}).get('MAPE', 0.0):.2f}%",
+    })
+if not lead_rows:
+    lead_rows.append({
+        "Sector / Dataset": f"{active_meta['icon']} {active_meta['name']}",
+        "Real Reviews": f"{total_vol:,}",
+        "Mean NSI": round(mean_nsi, 3),
+        "Avg Star Rating": round(mean_rat, 2),
+        "Mean Weekly Volume": f"{int(round(df_series['buzz_volume'].mean())):,} reviews/period",
+        "SentiTSMixer MAPE": f"{tsm_mape:.2f}%",
+    })
+st.dataframe(pd.DataFrame(lead_rows), use_container_width=True, hide_index=True)
 
 st.markdown("---")
 

@@ -1,9 +1,16 @@
 """Shared UI Components, Modern Enterprise Styling, and Navigation Controls."""
 
+import os
 import streamlit as st
+import pandas as pd
 import plotly.graph_objects as go
-from typing import Dict, Any
-from src.data.market_data import PRODUCT_CATALOG
+from typing import Dict, Any, List, Tuple
+from src.data.csv_ingestion import (
+    build_market_dataset_from_reviews,
+    discover_local_csv_files,
+    discover_processed_datasets,
+    load_processed_dataset,
+)
 
 
 def setup_page(title: str, icon: str = "📈"):
@@ -146,19 +153,77 @@ def apply_enterprise_styling():
     )
 
 
+def _load_file_dataset(file_path: str, engine_type: str = "bert") -> Dict[str, Any]:
+    """Load and cache a local CSV/JSON dataset from the data/ directory."""
+    cache = st.session_state.setdefault("file_dataset_cache", {})
+    cache_key = f"{file_path}::{engine_type}"
+    if cache_key not in cache:
+        raw_df = pd.read_csv(file_path) if file_path.lower().endswith(".csv") else pd.read_json(file_path)
+        name = os.path.splitext(os.path.basename(file_path))[0].replace("_", " ").title()
+        cache[cache_key] = build_market_dataset_from_reviews(raw_df, dataset_name=name, engine_type=engine_type)
+    return cache[cache_key]
+
+
 def render_sidebar() -> Dict[str, Any]:
     """Renders persistent global configuration controls in the sidebar."""
     st.sidebar.markdown("## ⚡ Forecaster Control")
 
+    # Quick standard review CSV/JSON upload available across all pages
+    sidebar_file = st.sidebar.file_uploader(
+        "Upload Real Review CSV / JSON",
+        type=["csv", "json"],
+        key="sidebar_csv_uploader",
+        help="Upload any standard review CSV (e.g., text, rating, helpfulness, date) to power all dashboards."
+    )
+    if sidebar_file is not None:
+        sig = f"{sidebar_file.name}_{sidebar_file.size}"
+        if st.session_state.get("sidebar_loaded_sig") != sig:
+            try:
+                raw_df = (
+                    pd.read_csv(sidebar_file)
+                    if sidebar_file.name.lower().endswith(".csv")
+                    else pd.read_json(sidebar_file)
+                )
+                dataset_name = os.path.splitext(sidebar_file.name)[0]
+                st.session_state["custom_dataset"] = build_market_dataset_from_reviews(
+                    raw_df, dataset_name=dataset_name, engine_type="bert"
+                )
+                st.session_state["sidebar_loaded_sig"] = sig
+                st.session_state["active_product_id"] = "custom_uploaded"
+            except Exception as e:
+                st.sidebar.error(f"CSV load error: {e}")
+
+    # Build available dataset options: custom uploaded + pre-processed Amazon 2023 + local data/ files
+    options_meta: Dict[str, Dict[str, Any]] = {}
+    custom_ds = st.session_state.get("custom_dataset")
+    if custom_ds:
+        options_meta["custom_uploaded"] = custom_ds["meta"]
+
+    for proc_key, proc_meta in discover_processed_datasets("data/processed").items():
+        options_meta[proc_key] = proc_meta
+
+    for fpath in discover_local_csv_files("data"):
+        key = f"file::{fpath}"
+        fname = os.path.basename(fpath)
+        options_meta[key] = {"icon": "📁", "name": f"CSV: {fname}"}
+
+    catalog_keys = list(options_meta.keys())
+    if not catalog_keys:
+        st.sidebar.warning("No datasets found. Upload a review CSV/JSON above or run scripts/preprocess_amazon_2023.py.")
+        st.stop()
+
+    default_id = st.session_state.get("active_product_id")
+    default_idx = catalog_keys.index(default_id) if default_id in catalog_keys else 0
+
     # Global Brand/Product Selector
-    # [PPT Slide 12 - Data Pipeline Input]: User picks a product category to drive the 104-week pipeline
-    catalog_keys = list(PRODUCT_CATALOG.keys())
+    # [PPT Slide 12 - Data Pipeline Input]: User picks a product category or real CSV dataset
     selected_prod = st.sidebar.selectbox(
         "Active Market / Brand Sector",
         options=catalog_keys,
-        format_func=lambda x: f"{PRODUCT_CATALOG[x]['icon']} {PRODUCT_CATALOG[x]['name']}",
-        index=0
+        format_func=lambda x: f"{options_meta[x]['icon']} {options_meta[x]['name']}",
+        index=default_idx,
     )
+    st.session_state["active_product_id"] = selected_prod
 
     # Sentiment Classification Engine
     # [PPT Slide 13 - Dual Sentiment Engine]: Switch or combine BERT and VADER sentiment engines
@@ -205,6 +270,27 @@ def render_sidebar() -> Dict[str, Any]:
     }
 
 
+def get_active_context(config: Dict[str, Any]) -> Tuple[Dict[str, Any], pd.DataFrame, List[Dict[str, Any]]]:
+    """Return (meta, time_series_df, reviews) for uploaded, pre-processed, or local CSV datasets."""
+    pid = config["product_id"]
+    if pid == "custom_uploaded" and "custom_dataset" in st.session_state:
+        ds = st.session_state["custom_dataset"]
+        return ds["meta"], ds["df"].copy(), ds["reviews"]
+    if pid.startswith("processed::"):
+        slug = pid[len("processed::"):]
+        cache = st.session_state.setdefault("processed_dataset_cache", {})
+        if slug not in cache:
+            cache[slug] = load_processed_dataset(slug, "data/processed")
+        ds = cache[slug]
+        return ds["meta"], ds["df"].copy(), ds["reviews"]
+    if pid.startswith("file::"):
+        fpath = pid[len("file::"):]
+        engine_type = "vader" if "VADER" in config.get("nlp_engine", "") else "bert"
+        ds = _load_file_dataset(fpath, engine_type=engine_type)
+        return ds["meta"], ds["df"].copy(), ds["reviews"]
+    raise ValueError(f"Unknown dataset identifier: {pid}")
+
+
 def render_banner(title: str, subtitle: str, badge: str = "Enterprise AI Intelligence"):
     """Displays a standardized hero header banner."""
     st.markdown(
@@ -221,14 +307,17 @@ def render_banner(title: str, subtitle: str, badge: str = "Enterprise AI Intelli
 
 
 def render_ticker(items: list = None):
-    """Renders real-time simulated market ticker."""
+    """Renders real-time dataset pulse ticker from active processed datasets."""
     if not items:
-        items = [
-            "APPLE: NSI +12.4% (Camera sensor praise surging on Reddit)",
-            "TESLA: FSD v13 praise up +24% | Tailgate alignment complaints down 8%",
-            "NIKE: Air Max retro drop generates 45k Twitter mentions in 2 hours",
-            "SAMSUNG: Pre-orders +18% following battery longevity benchmark reveals"
-        ]
+        processed = discover_processed_datasets("data/processed")
+        if processed:
+            items = [
+                f"{m['category'].upper()}: {m.get('total_streamed_reviews', m.get('review_count', 0)):,} reviews | "
+                f"SentiTSMixer MAPE {m.get('metrics', {}).get('SentiTSMixer', {}).get('MAPE', 0.0):.2f}%"
+                for m in processed.values()
+            ]
+        else:
+            items = ["REAL DATA MODE: Upload a standard review CSV/JSON in the sidebar to begin"]
     ticker_text = "  &nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp;  ".join(items)
     st.markdown(
         f"""

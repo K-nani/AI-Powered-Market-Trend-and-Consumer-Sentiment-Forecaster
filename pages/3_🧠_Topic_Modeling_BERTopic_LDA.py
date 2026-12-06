@@ -6,16 +6,14 @@ import plotly.express as px
 import pandas as pd
 import numpy as np
 
-from src.ui_common import setup_page, render_sidebar, render_banner, format_metric_card
-from src.data.market_data import PRODUCT_CATALOG, get_multichannel_review_corpus
+from src.ui_common import setup_page, render_sidebar, render_banner, format_metric_card, get_active_context
 from src.engine.topic_modeling import LDATopicModeler, SemanticBERTopicModeler
 
 
 setup_page("Topic Modeling", "🧠")
 config = render_sidebar()
 
-meta = PRODUCT_CATALOG[config["product_id"]]
-reviews = get_multichannel_review_corpus(config["product_id"])
+meta, _, reviews = get_active_context(config)
 texts = [r["text"] for r in reviews]
 dates = [r.get("date", "2025-01-01") for r in reviews]
 
@@ -115,41 +113,20 @@ with tab_emerging:
     st.markdown("### 📊 Dynamic Topic Evolution Over Time")
     st.caption("Tracking consumer theme share changes across marketing campaigns and product release cycles.")
 
-    time_periods = ["2024-Q1", "2024-Q2", "2024-Q3", "2024-Q4", "2025-Q1"]
-    if config["product_id"] == "electronics_flagship":
-        trend_df = pd.DataFrame({
-            "Quarter": time_periods,
-            "Camera & Zoom Praise": [20, 24, 48, 52, 45],
-            "Thermal Throttling Complaints": [8, 12, 34, 22, 10],
-            "Price & Charger Absence Backlash": [45, 40, 28, 32, 26],
-            "Titanium Finish & Lightweight Feel": [27, 24, 38, 41, 39]
-        })
-    elif config["product_id"] == "ev_automotive":
-        trend_df = pd.DataFrame({
-            "Quarter": time_periods,
-            "Supercharging Speed & Network": [35, 42, 51, 58, 62],
-            "FSD & Autopilot Updates": [25, 30, 48, 55, 68],
-            "Panel Gaps & Build Quality": [42, 38, 30, 24, 18],
-            "Incentive Price Cuts": [18, 35, 42, 30, 25]
-        })
+    if res_bert.get("temporal_trends") is not None and len(res_bert["temporal_trends"]) >= 2:
+        trend_df = res_bert["temporal_trends"]
+        y_cols = [c for c in trend_df.columns if c != "timestamp"]
+        fig_trends = px.area(
+            trend_df,
+            x="timestamp",
+            y=y_cols,
+            template="plotly_dark",
+            labels={"value": "Review Mentions", "variable": "Discovered Cluster", "timestamp": "Week"},
+            color_discrete_sequence=["#38bdf8", "#f43f5e", "#f59e0b", "#10b981", "#818cf8"]
+        )
+        fig_trends.update_layout(height=380, margin=dict(l=10, r=10, t=10, b=10))
+        st.plotly_chart(fig_trends, use_container_width=True)
     else:
-        trend_df = pd.DataFrame({
-            "Quarter": time_periods,
-            "Air Cushioning Comfort": [40, 45, 52, 58, 60],
-            "Narrow Sizing & Blister Issues": [32, 28, 24, 20, 15],
-            "Limited Collab Drop Resale Hype": [22, 38, 45, 54, 48],
-            "Sole Rubber Delamination": [12, 15, 18, 14, 11]
-        })
-
-    fig_trends = px.area(
-        trend_df,
-        x="Quarter",
-        y=[c for c in trend_df.columns if c != "Quarter"],
-        template="plotly_dark",
-        labels={"value": "Discussion Share (%)", "variable": "Consumer Theme"},
-        color_discrete_sequence=["#38bdf8", "#f43f5e", "#f59e0b", "#10b981"]
-    )
-    fig_trends.update_layout(height=380, margin=dict(l=10, r=10, t=10, b=10))
-    st.plotly_chart(fig_trends, use_container_width=True)
+        st.info("Not enough weekly timestamps in the sampled corpus to plot temporal topic evolution.")
 
     st.info("💡 **Key Emerging Insight:** A sharp rise in theme share for a negative friction cluster provides an early indicator of demand softening 3–6 weeks prior to sales deceleration.")

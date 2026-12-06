@@ -6,16 +6,14 @@ from plotly.subplots import make_subplots
 import pandas as pd
 import numpy as np
 
-from src.ui_common import setup_page, render_sidebar, render_banner, format_metric_card
-from src.data.market_data import PRODUCT_CATALOG, generate_market_time_series
+from src.ui_common import setup_page, render_sidebar, render_banner, format_metric_card, get_active_context
 from src.engine.sentitsmixer import train_sentitsmixer, forecast_future
 
 
 setup_page("Deep Trend Forecaster", "📈")
 config = render_sidebar()
 
-meta = PRODUCT_CATALOG[config["product_id"]]
-df = generate_market_time_series(config["product_id"])
+meta, df, _ = get_active_context(config)
 test_df = df[df["split"] == "Test"].copy()
 train_df = df[df["split"] == "Train"].copy()
 
@@ -27,14 +25,17 @@ render_banner(
 
 # Top KPIs
 f1, f2, f3, f4 = st.columns(4)
+mape_val = meta.get("metrics", {}).get("SentiTSMixer", {}).get("MAPE")
+mape_display = f"{mape_val:.2f}%" if mape_val is not None else "N/A"
 with f1:
     st.markdown(format_metric_card("Historical Training Window", f"{len(train_df)} Weeks", "80% Time-Series Split", True), unsafe_allow_html=True)
 with f2:
     st.markdown(format_metric_card("Forecast Evaluation Horizon", f"{len(test_df)} Weeks", "Out-of-sample Test", True), unsafe_allow_html=True)
 with f3:
-    st.markdown(format_metric_card("SentiTSMixer MAPE", "12.9%", "Industry Leading Precision", True), unsafe_allow_html=True)
+    st.markdown(format_metric_card("SentiTSMixer MAPE", mape_display, "Out-of-Sample Error", True), unsafe_allow_html=True)
 with f4:
-    st.markdown(format_metric_card("Forecasted Demand Lift", "+14.2% YoY", "Sentiment-Injected Gain", True), unsafe_allow_html=True)
+    demand_sub = meta.get("demand_source", "Observed Demand")
+    st.markdown(format_metric_card("Total Observed Demand", f"{int(df['actual_sales'].sum()):,}", demand_sub, True), unsafe_allow_html=True)
 
 st.markdown("---")
 
@@ -87,19 +88,20 @@ fig_main.add_trace(go.Scatter(x=test_df["timestamp"], y=upper_bound, mode="lines
 fig_main.add_trace(go.Scatter(x=test_df["timestamp"], y=lower_bound, mode="lines", line=dict(width=0), fill="tonexty", fillcolor="rgba(16, 185, 129, 0.15)", name="95% Confidence Interval"))
 
 # 80/20 train/test vertical boundary
-split_date = test_df["timestamp"].iloc[0]
-# Add the annotation separately to avoid Plotly's shapeannotation _mean() summing pd.Timestamp with 0
-fig_main.add_vline(x=split_date, line_width=2, line_dash="dash", line_color="#eab308")
-fig_main.add_annotation(
-    x=split_date,
-    y=1,
-    yref="paper",
-    text="80% Train | 20% Forecast Test Horizon",
-    showarrow=False,
-    xanchor="left",
-    yanchor="top",
-    font=dict(color="#eab308"),
-)
+if not test_df.empty:
+    split_date = test_df["timestamp"].iloc[0]
+    # Add the annotation separately to avoid Plotly's shapeannotation _mean() summing pd.Timestamp with 0
+    fig_main.add_vline(x=split_date, line_width=2, line_dash="dash", line_color="#eab308")
+    fig_main.add_annotation(
+        x=split_date,
+        y=1,
+        yref="paper",
+        text="80% Train | 20% Forecast Test Horizon",
+        showarrow=False,
+        xanchor="left",
+        yanchor="top",
+        font=dict(color="#eab308"),
+    )
 
 fig_main.update_layout(
     template="plotly_dark",
@@ -126,7 +128,8 @@ decomp_fig = make_subplots(
 
 t_steps = np.arange(len(df))
 # 1. Trend
-trend_component = np.poly1d(np.polyfit(t_steps, df["actual_sales"], 2))(t_steps)
+poly_deg = min(2, max(0, len(df) - 1))
+trend_component = np.poly1d(np.polyfit(t_steps, df["actual_sales"], poly_deg))(t_steps) if poly_deg >= 1 else df["actual_sales"].to_numpy()
 decomp_fig.add_trace(go.Scatter(x=df["timestamp"], y=trend_component, line=dict(color="#818cf8", width=2), name="Trend"), row=1, col=1)
 
 # 2. Seasonality
