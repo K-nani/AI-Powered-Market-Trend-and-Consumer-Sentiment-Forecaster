@@ -7,7 +7,6 @@ import plotly.graph_objects as go
 from typing import Dict, Any, List, Tuple
 from src.data.csv_ingestion import (
     build_market_dataset_from_reviews,
-    discover_local_csv_files,
     discover_processed_datasets,
     load_processed_dataset,
 )
@@ -153,17 +152,6 @@ def apply_enterprise_styling():
     )
 
 
-def _load_file_dataset(file_path: str, engine_type: str = "bert") -> Dict[str, Any]:
-    """Load and cache a local CSV/JSON dataset from the data/ directory."""
-    cache = st.session_state.setdefault("file_dataset_cache", {})
-    cache_key = f"{file_path}::{engine_type}"
-    if cache_key not in cache:
-        raw_df = pd.read_csv(file_path) if file_path.lower().endswith(".csv") else pd.read_json(file_path)
-        name = os.path.splitext(os.path.basename(file_path))[0].replace("_", " ").title()
-        cache[cache_key] = build_market_dataset_from_reviews(raw_df, dataset_name=name, engine_type=engine_type)
-    return cache[cache_key]
-
-
 def render_sidebar() -> Dict[str, Any]:
     """Renders persistent global configuration controls in the sidebar."""
     st.sidebar.markdown("## ⚡ Forecaster Control")
@@ -193,7 +181,7 @@ def render_sidebar() -> Dict[str, Any]:
             except Exception as e:
                 st.sidebar.error(f"CSV load error: {e}")
 
-    # Build available dataset options: custom uploaded + pre-processed Amazon 2023 + local data/ files
+    # Build available dataset options: custom uploaded + pre-processed trained datasets
     options_meta: Dict[str, Dict[str, Any]] = {}
     custom_ds = st.session_state.get("custom_dataset")
     if custom_ds:
@@ -201,11 +189,6 @@ def render_sidebar() -> Dict[str, Any]:
 
     for proc_key, proc_meta in discover_processed_datasets("data/processed").items():
         options_meta[proc_key] = proc_meta
-
-    for fpath in discover_local_csv_files("data"):
-        key = f"file::{fpath}"
-        fname = os.path.basename(fpath)
-        options_meta[key] = {"icon": "📁", "name": f"CSV: {fname}"}
 
     catalog_keys = list(options_meta.keys())
     if not catalog_keys:
@@ -271,7 +254,7 @@ def render_sidebar() -> Dict[str, Any]:
 
 
 def get_active_context(config: Dict[str, Any]) -> Tuple[Dict[str, Any], pd.DataFrame, List[Dict[str, Any]]]:
-    """Return (meta, time_series_df, reviews) for uploaded, pre-processed, or local CSV datasets."""
+    """Return (meta, time_series_df, reviews) for uploaded or pre-processed datasets."""
     pid = config["product_id"]
     if pid == "custom_uploaded" and "custom_dataset" in st.session_state:
         ds = st.session_state["custom_dataset"]
@@ -282,11 +265,6 @@ def get_active_context(config: Dict[str, Any]) -> Tuple[Dict[str, Any], pd.DataF
         if slug not in cache:
             cache[slug] = load_processed_dataset(slug, "data/processed")
         ds = cache[slug]
-        return ds["meta"], ds["df"].copy(), ds["reviews"]
-    if pid.startswith("file::"):
-        fpath = pid[len("file::"):]
-        engine_type = "vader" if "VADER" in config.get("nlp_engine", "") else "bert"
-        ds = _load_file_dataset(fpath, engine_type=engine_type)
         return ds["meta"], ds["df"].copy(), ds["reviews"]
     raise ValueError(f"Unknown dataset identifier: {pid}")
 

@@ -29,10 +29,10 @@ _COLUMN_ALIASES: Dict[str, List[str]] = {
     "rating": ["rating", "starrating", "stars", "score", "overall", "reviewsrating", "rate"],
     "helpfulness": [
         "helpfulness", "helpfulnessvotes", "helpfulnessnumerator", "helpfulvotes",
-        "helpful", "votes", "thumbsup", "likes", "upvotes", "reviewsnumhelpful"
+        "helpful", "vote", "votes", "thumbsup", "likes", "upvotes", "reviewsnumhelpful"
     ],
     "timestamp": [
-        "timestamp", "date", "reviewdate", "createdat", "time",
+        "timestamp", "date", "reviewdate", "reviewedat", "createdat", "time",
         "unixreviewtime", "reviewsdate", "datetime", "orderdate"
     ],
     "channel": ["channel", "source", "platform", "marketplace", "store", "category"],

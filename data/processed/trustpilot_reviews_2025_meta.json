@@ -1,0 +1,76 @@
+{
+  "id": "processed::trustpilot_reviews_2025",
+  "slug": "trustpilot_reviews_2025",
+  "name": "Trustpilot Brand Reviews (Enriched 2021\u20132025)",
+  "category": "Trustpilot Multi-Brand",
+  "icon": "\u2b50",
+  "unit_price": 75.0,
+  "primary_competitor": "Service & Retail Benchmark",
+  "aspects": [
+    "Software & Usability",
+    "Battery & Power",
+    "Build Quality & Design",
+    "Price & Value",
+    "Performance & Speed",
+    "Customer Support & Shipping"
+  ],
+  "description": "Enriched from 13,633 real Trustpilot reviews (225 weeks, 2021-01-01 to 2025-05-09).",
+  "is_custom": true,
+  "is_pretrained": true,
+  "total_streamed_reviews": 13633,
+  "review_count": 1000,
+  "period_count": 225,
+  "demand_source": "Real Weekly Review Demand (13,633 reviews)",
+  "enriched_csv_path": "data/enriched/trustpilot_reviews_from_20210101_enriched.csv",
+  "metrics": {
+    "SentiTSMixer": {
+      "MAPE": 36.19,
+      "RMSE": 50.07,
+      "MAE": 34.63,
+      "R2": -0.483
+    },
+    "Bi-LSTM": {
+      "MAPE": 35.53,
+      "RMSE": 45.6,
+      "MAE": 30.54,
+      "R2": -0.229
+    },
+    "SARIMA": {
+      "MAPE": 34.28,
+      "RMSE": 47.02,
+      "MAE": 31.41,
+      "R2": -0.307
+    },
+    "ARIMA": {
+      "MAPE": 34.13,
+      "RMSE": 46.69,
+      "MAE": 31.08,
+      "R2": -0.289
+    }
+  },
+  "feature_importance": {
+    "normalized_sentiment_S": 0.206859,
+    "average_rating_R": 0.213276,
+    "helpfulness_index_H": 0.405937,
+    "sentiment_mixture_SC": 0.173928
+  },
+  "aspect_summary": {
+    "Software & Usability": 3.59,
+    "Battery & Power": 3.18,
+    "Build Quality & Design": 3.65,
+    "Price & Value": 3.77,
+    "Performance & Speed": 3.76,
+    "Customer Support & Shipping": 3.57
+  },
+  "emotion_summary": {
+    "Joy": 47.8,
+    "Trust": 22.5,
+    "Anticipation": 12.2,
+    "Anger": 5.2,
+    "Sadness": 8.7,
+    "Disgust": 3.7
+  },
+  "final_train_loss": 0.028377,
+  "model_checkpoint": "models/trustpilot_reviews_2025_sentitsmixer.pt",
+  "dataset_signature": "trustpilot_reviews_2025_13633_2021-01-10_2025-05-11"
+}
